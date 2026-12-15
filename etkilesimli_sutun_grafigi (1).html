@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etkileşimli Sütun Grafiği</title>
+<style>
+:root{--pink:#fce7ef;--deep:#8b3c63;--bar:#d978a0;--ink:#3d2940;--line:#e8dce2}
+*{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,sans-serif;background:#fff8fb;color:var(--ink)}
+main{max-width:1000px;margin:auto}.head{text-align:center;background:var(--pink);padding:18px;border-radius:18px;margin-bottom:18px}
+h1{margin:0 0 8px;color:var(--deep)}.head p{margin:0}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 4px 18px #7c345015}
+.chart{height:390px;display:flex;gap:12px;margin-top:16px}
+.yaxis{width:30px;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:50px;color:#705d69;font-size:14px}
+.plot{flex:1;position:relative;border-bottom:2px solid #705d69;display:flex;justify-content:space-around;gap:10px;padding:0 8px 0}
+.grid{position:absolute;inset:0 0 50px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.grid span{border-top:1px dashed var(--line)}
+.column{position:relative;z-index:1;flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center}
+.num{height:25px;font-weight:bold;color:var(--deep)}
+.track{position:relative;width:min(75%,90px);height:calc(100% - 75px);margin-top:0;background:#f7eff3;border-radius:9px 9px 0 0;touch-action:none;cursor:ns-resize;overflow:hidden}
+.bar{position:absolute;bottom:0;width:100%;background:var(--bar);border-radius:8px 8px 0 0}
+.label{height:48px;text-align:center;font-size:14px;font-weight:bold;padding-top:8px}
+.actions{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:bold;cursor:pointer}
+#check{background:var(--deep);color:white}#reset{background:#f3e8ee;color:var(--deep)}
+#feedback{margin-top:14px;padding:14px;border-radius:12px;background:#f8f2f5;min-height:48px}
+.hint{font-size:13px;color:#786977;text-align:center;margin-top:12px}
+@media(max-width:600px){body{padding:10px}.panel{padding:10px}.chart{height:320px;gap:5px}.label{font-size:11px}.track{width:80%}.num{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<div class="head"><h1>Grafiği Sen Oluştur!</h1><p>Her sütunu dokunarak veya sürükleyerek doğru yüksekliğe getir.</p></div>
+<section class="panel">
+<strong>Öğrenci sayısı</strong>
+<div class="chart">
+<div class="yaxis"><span>10</span><span>8</span><span>6</span><span>4</span><span>2</span><span>0</span></div>
+<div class="plot" id="plot">
+<div class="grid"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+</div></div>
+<div class="hint">Sayfa aralığı · Sütun yüksekliğini 0–10 arasında ayarlayın.</div>
+<div class="actions"><button id="check">Grafiği kontrol et</button><button id="reset">Sıfırla</button></div>
+<div id="feedback" aria-live="polite">Frekans tablosundaki öğrenci sayılarını kullanarak grafiği tamamla.</div>
+</section>
+</main>
+<script>
+(()=> {
+const labels=['0–100','101–200','201–300','301–400','401–500'], target=[2,7,9,4,4], vals=[0,0,0,0,0];
+const plot=document.getElementById('plot'), feedback=document.getElementById('feedback');
+labels.forEach((label,i)=>{
+ const col=document.createElement('div');col.className='column';
+ col.innerHTML=`<div class="num" id="num${i}">0</div><div class="track" id="track${i}" role="slider" aria-label="${label} öğrenci sayısı" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" tabindex="0"><div class="bar" id="bar${i}" style="height:0%"></div></div><div class="label">${label}</div>`;
+ plot.appendChild(col);
+ const track=col.querySelector('.track');
+ function update(e){
+  const r=track.getBoundingClientRect(), y=Math.max(0,Math.min(r.height,r.bottom-e.clientY));
+  vals[i]=Math.max(0,Math.min(10,Math.round(y/r.height*10)));
+  draw(i);
+ }
+ track.addEventListener('pointerdown',e=>{e.preventDefault();track.setPointerCapture(e.pointerId);update(e)});
+ track.addEventListener('pointermove',e=>{if(track.hasPointerCapture(e.pointerId))update(e)});
+ track.addEventListener('pointerup',e=>{if(track.hasPointerCapture(e.pointerId))track.releasePointerCapture(e.pointerId)});
+ track.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();vals[i]=Math.min(10,vals[i]+1);draw(i)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();vals[i]=Math.max(0,vals[i]-1);draw(i)}});
+});
+function draw(i){document.getElementById('bar'+i).style.height=(vals[i]*10)+'%';document.getElementById('num'+i).textContent=vals[i];document.getElementById('track'+i).setAttribute('aria-valuenow',vals[i])}
+document.getElementById('check').onclick=()=>{
+ if(vals.every((v,i)=>v===target[i])){feedback.textContent='Harika! Grafik doğru. Toplam 26 öğrenci gösteriliyor. En yüksek sütun 201–300 sayfa aralığına ait.';feedback.style.background='#e4f4e9';feedback.style.color='#205b37'}
+ else{feedback.textContent=`Henüz tam doğru değil. Şu anda ${vals.reduce((a,b)=>a+b,0)} öğrenci gösteriliyor. Frekans tablosunu kontrol edip sütunları düzelt.`;feedback.style.background='#f8f2f5';feedback.style.color='#3d2940'}
+};
+document.getElementById('reset').onclick=()=>{vals.fill(0);vals.forEach((_,i)=>draw(i));feedback.textContent='Grafik sıfırlandı. Yeniden oluşturabilirsin.';feedback.style.background='#f8f2f5';feedback.style.color='#3d2940'};
+})();
+</script>
+</body>
+</html>
